@@ -5,6 +5,15 @@ server:
 spring:
   application:
     name: store-replenishment-agent
+  ai:
+    model:
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
   datasource:
     url: "${MYSQL_URL:jdbc:mysql://127.0.0.1:3307/replenishment?connectionTimeZone=Asia/Shanghai}"
     username: ${MYSQL_USER:replenishment}

@@ -1,0 +1,19 @@
+spring:
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 40s
+  ai:
+    model:
+      chat: openai
+    retry:
+      max-attempts: 1
+    openai:
+      api-key: ${DASHSCOPE_API_KEY}
+      base-url: ${AGENT_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+      chat:
+        completions-path: /chat/completions
+        options:
+          model: ${AGENT_MODEL:qwen-plus}
+          max-tokens: 600
+          temperature: 0.2
