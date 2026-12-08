@@ -1,0 +1,18 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: store-replenishment-agent
+  datasource:
+    url: "${MYSQL_URL:jdbc:mysql://127.0.0.1:3307/replenishment?connectionTimeZone=Asia/Shanghai}"
+    username: ${MYSQL_USER:replenishment}
+    password: ${MYSQL_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
