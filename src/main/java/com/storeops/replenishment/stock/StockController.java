@@ -17,9 +17,11 @@ import static com.storeops.replenishment.stock.StockRecords.*;
 class StockController {
 
     private final StockService stock;
+    private final StockSuggestionCache cache;
 
-    StockController(StockService stock) {
+    StockController(StockService stock, StockSuggestionCache cache) {
         this.stock = stock;
+        this.cache = cache;
     }
 
     @GetMapping
@@ -30,6 +32,6 @@ class StockController {
     @GetMapping("/{skuId}/replenishment-suggestion")
     Suggestion suggestion(@PathVariable @Positive long skuId,
                           @RequestParam(defaultValue = "2") @Min(1) @Max(30) int days) {
-        return stock.suggestion(skuId, days);
+        return cache.suggestion(skuId, days);
     }
 }
