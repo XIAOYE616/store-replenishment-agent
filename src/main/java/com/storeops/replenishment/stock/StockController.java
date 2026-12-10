@@ -1,5 +1,6 @@
 package com.storeops.replenishment.stock;
 
+import org.springframework.context.annotation.Profile;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static com.storeops.replenishment.stock.StockRecords.*;
 
 @RestController
+@Profile("!order")
 @RequestMapping("/api/skus")
 class StockController {
 

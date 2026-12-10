@@ -1,0 +1,10 @@
+server:
+  port: ${SERVER_PORT:8089}
+
+spring:
+  application:
+    name: replenishment-orders
+
+app:
+  stock:
+    service-url: ${STOCK_SERVICE_URL:http://127.0.0.1:8087}

@@ -1,0 +1,23 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: replenishment-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 240s
+          routes:
+            - id: stock
+              uri: ${STOCK_SERVICE_URL:http://127.0.0.1:8087}
+              predicates:
+                - Path=/api/skus,/api/skus/**,/api/assistant/**
+            - id: orders
+              uri: ${ORDER_SERVICE_URL:http://127.0.0.1:8089}
+              predicates:
+                - Path=/api/replenishments,/api/replenishments/**

@@ -23,8 +23,9 @@ interface OrderMapper {
     Row find(String id);
 
     @Select("""
-            SELECT o.id, o.sku_id, s.name, o.status, o.confirmed_quantity, o.confirmed_by, o.created_at
-            FROM replenishment_order o JOIN sku s ON s.id = o.sku_id
+            SELECT o.id, o.sku_id, JSON_UNQUOTE(JSON_EXTRACT(o.snapshot, '$.sku.name')) AS sku_name,
+                   o.status, o.confirmed_quantity, o.confirmed_by, o.created_at
+            FROM replenishment_order o
             ORDER BY o.created_at DESC, o.id DESC
             LIMIT 100
             """)

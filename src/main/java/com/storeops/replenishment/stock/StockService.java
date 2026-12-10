@@ -3,6 +3,7 @@ package com.storeops.replenishment.stock;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import static com.storeops.replenishment.stock.StockRecords.*;
 
 @Service
+@Profile("!order")
 public class StockService {
 
     private final StockMapper mapper;

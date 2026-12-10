@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import java.util.List;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +24,7 @@ import static com.storeops.replenishment.order.OrderRecords.Summary;
 import static com.storeops.replenishment.order.OrderRecords.WarehouseStatus;
 
 @RestController
+@Profile("!stock")
 @RequestMapping("/api/replenishments")
 class OrderController {
 

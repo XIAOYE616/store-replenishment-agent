@@ -3,7 +3,6 @@ package com.storeops.replenishment.order;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.storeops.replenishment.stock.StockRecords.Suggestion;
-import com.storeops.replenishment.stock.StockService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -12,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
@@ -22,15 +22,16 @@ import org.springframework.web.server.ResponseStatusException;
 import static com.storeops.replenishment.order.OrderRecords.*;
 
 @Service
+@Profile("!stock")
 class OrderService {
 
     private final OrderMapper mapper;
     private final DispatchMapper dispatch;
-    private final StockService stock;
+    private final OrderStock stock;
     private final ObjectMapper json;
     private final Clock clock;
 
-    OrderService(OrderMapper mapper, DispatchMapper dispatch, StockService stock, ObjectMapper json, Clock clock) {
+    OrderService(OrderMapper mapper, DispatchMapper dispatch, OrderStock stock, ObjectMapper json, Clock clock) {
         this.mapper = mapper;
         this.dispatch = dispatch;
         this.stock = stock;
@@ -40,7 +41,7 @@ class OrderService {
 
     @Transactional
     public View createDraft(long skuId, int days) {
-        Suggestion suggestion = stock.suggestion(skuId, days);
+        Suggestion suggestion = stock.freshSuggestion(skuId, days);
         if (suggestion.suggestedQuantity() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "有效销量不足，请先补齐销量记录");
         }
@@ -68,7 +69,7 @@ class OrderService {
             return view(row);
         }
 
-        Suggestion current = stock.suggestion(row.skuId(), row.horizonDays());
+        Suggestion current = stock.freshSuggestion(row.skuId(), row.horizonDays());
         if (!row.snapshotHash().equals(fingerprint(serialize(current)))) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                     "补货依据已变化，请复核最新建议后创建新草稿");

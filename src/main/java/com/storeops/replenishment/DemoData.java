@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("demo")
+@Profile("demo & !order")
 class DemoData implements ApplicationRunner {
 
     private final JdbcTemplate jdbc;

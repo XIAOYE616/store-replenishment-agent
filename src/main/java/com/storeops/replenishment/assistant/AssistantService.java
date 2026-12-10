@@ -21,7 +21,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@Profile("agent")
+@Profile("agent & !order")
 class AssistantService {
 
     private static final int MAX_TOOL_ROUNDS = 4;
