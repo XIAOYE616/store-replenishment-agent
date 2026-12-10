@@ -17,4 +17,7 @@ final class OrderRecords {
 
     record View(String id, Status status, Suggestion suggestion, Long confirmedQuantity,
                 String confirmedBy, LocalDateTime createdAt, LocalDateTime confirmedAt) { }
+
+    record Summary(String id, long skuId, String skuName, Status status, Long confirmedQuantity,
+                   String confirmedBy, LocalDateTime createdAt) { }
 }

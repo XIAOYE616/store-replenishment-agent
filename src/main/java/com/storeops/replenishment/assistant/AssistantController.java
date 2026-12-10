@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +26,11 @@ class AssistantController {
         this.assistants = assistants;
     }
 
+    @GetMapping("/status")
+    Status status() {
+        return new Status(assistants.getIfAvailable() != null);
+    }
+
     @PostMapping("/chat")
     AssistantService.Reply chat(@Valid @RequestBody ChatRequest request) {
         AssistantService assistant = assistants.getIfAvailable();
@@ -37,4 +43,6 @@ class AssistantController {
 
     record ChatRequest(@NotNull @Positive Long skuId, @Min(1) @Max(30) Integer days,
                        @NotBlank @Size(max = 500) String question) { }
+
+    record Status(boolean enabled) { }
 }

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import static com.storeops.replenishment.order.OrderRecords.View;
+import static com.storeops.replenishment.order.OrderRecords.Summary;
 
 @RestController
 @RequestMapping("/api/replenishments")
@@ -27,6 +29,11 @@ class OrderController {
 
     OrderController(OrderService orders) {
         this.orders = orders;
+    }
+
+    @GetMapping
+    List<Summary> recent() {
+        return orders.recent();
     }
 
     @PostMapping("/drafts")
@@ -49,4 +56,5 @@ class OrderController {
     record DraftRequest(@NotNull @Positive Long skuId, @Min(1) @Max(30) Integer days) { }
 
     record ConfirmRequest(@NotNull @Positive Long quantity, @NotBlank @Size(max = 80) String confirmedBy) { }
+
 }

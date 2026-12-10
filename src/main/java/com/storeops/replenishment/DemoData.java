@@ -25,33 +25,46 @@ class DemoData implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments arguments) {
+        LocalDate today = LocalDate.now(clock);
+        seedSku(today, "STRAWBERRY-250G", "草莓 250 克", 6, 9, 12, 4, LocalTime.of(14, 0), 10, 20);
+        seedSku(today, "BLUEBERRY-125G", "蓝莓 125 克", 5, 7, 7, 7, null, 4, 0);
+        seedSku(today, "MILK-950ML", "鲜牛奶 950 毫升", 8, 32, 8, 8, null, 0, 0);
+        seedSku(today, "YOGURT-4PK", "原味酸奶 4 杯装", 5, 14, 6, 6, null, 0, 0);
+    }
+
+    private void seedSku(LocalDate today, String code, String name, int safety, int available, int normalSales,
+                         int yesterdaySales, LocalTime stockoutAt, int nextDayArrival, int nextWeekArrival) {
         int inserted = jdbc.update("""
-                INSERT INTO sku (code, name, safety_stock) VALUES ('STRAWBERRY-250G', '草莓 250 克', 6)
-                ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
-                """);
-        if (inserted == 0 || jdbc.queryForObject("""
-                SELECT COUNT(*) FROM inventory i JOIN sku s ON s.id = i.sku_id WHERE s.code = 'STRAWBERRY-250G'
-                """, Integer.class) > 0) {
+                INSERT IGNORE INTO sku (code, name, safety_stock) VALUES (?, ?, ?)
+                """, code, name, safety);
+        if (inserted == 0) {
             return;
         }
 
-        long skuId = jdbc.queryForObject("SELECT id FROM sku WHERE code = 'STRAWBERRY-250G'", Long.class);
-        LocalDate today = LocalDate.now(clock);
-        jdbc.update("INSERT INTO inventory (sku_id, available_quantity) VALUES (?, 9)", skuId);
+        long skuId = jdbc.queryForObject("SELECT id FROM sku WHERE code = ?", Long.class, code);
+        jdbc.update("INSERT INTO inventory (sku_id, available_quantity) VALUES (?, ?)", skuId, available);
 
         jdbc.update("""
-                INSERT INTO sales_daily (sku_id, sales_date, units_sold, stockout_at) VALUES (?, ?, 4, ?)
-                """, skuId, today.minusDays(1), LocalTime.of(14, 0));
+                INSERT INTO sales_daily (sku_id, sales_date, units_sold, stockout_at) VALUES (?, ?, ?, ?)
+                """, skuId, today.minusDays(1), yesterdaySales, stockoutAt);
         for (int daysAgo = 2; daysAgo <= 6; daysAgo++) {
             jdbc.update("""
-                    INSERT INTO sales_daily (sku_id, sales_date, units_sold) VALUES (?, ?, 12)
-                    """, skuId, today.minusDays(daysAgo));
+                    INSERT INTO sales_daily (sku_id, sales_date, units_sold) VALUES (?, ?, ?)
+                    """, skuId, today.minusDays(daysAgo), normalSales);
         }
 
+        if (nextDayArrival > 0) {
+            seedArrival(skuId, code + "-D1", today.plusDays(1), nextDayArrival);
+        }
+        if (nextWeekArrival > 0) {
+            seedArrival(skuId, code + "-D7", today.plusDays(7), nextWeekArrival);
+        }
+    }
+
+    private void seedArrival(long skuId, String reference, LocalDate expectedDate, int quantity) {
         jdbc.update("""
                 INSERT INTO inbound_shipment (sku_id, reference, expected_date, quantity, status)
-                VALUES (?, 'DEMO-IN-01', ?, 10, 'IN_TRANSIT'),
-                       (?, 'DEMO-IN-02', ?, 20, 'IN_TRANSIT')
-                """, skuId, today.plusDays(1), skuId, today.plusDays(7));
+                VALUES (?, ?, ?, ?, 'IN_TRANSIT')
+                """, skuId, reference, expectedDate, quantity);
     }
 }

@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -51,6 +52,11 @@ class OrderService {
     @Transactional(readOnly = true)
     public View find(UUID id) {
         return view(requireOrder(mapper.find(id.toString())));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Summary> recent() {
+        return mapper.recent();
     }
 
     @Transactional

@@ -1,12 +1,14 @@
 package com.storeops.replenishment.order;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import static com.storeops.replenishment.order.OrderRecords.Row;
+import static com.storeops.replenishment.order.OrderRecords.Summary;
 
 @Mapper
 interface OrderMapper {
@@ -19,6 +21,14 @@ interface OrderMapper {
 
     @Select(ORDER_COLUMNS)
     Row find(String id);
+
+    @Select("""
+            SELECT o.id, o.sku_id, s.name, o.status, o.confirmed_quantity, o.confirmed_by, o.created_at
+            FROM replenishment_order o JOIN sku s ON s.id = o.sku_id
+            ORDER BY o.created_at DESC, o.id DESC
+            LIMIT 100
+            """)
+    List<Summary> recent();
 
     @Select(ORDER_COLUMNS + " FOR UPDATE")
     Row lock(String id);

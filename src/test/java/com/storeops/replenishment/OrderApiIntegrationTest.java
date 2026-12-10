@@ -43,6 +43,7 @@ class OrderApiIntegrationTest {
                 JsonNode.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(http.postForEntity("/api/assistant/chat", Map.of("skuId", skuId, "question", "为什么缺货"),
                 JsonNode.class).getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(http.getForObject("/api/assistant/status", JsonNode.class).path("enabled").asBoolean()).isFalse();
     }
 
     @Test
@@ -63,6 +64,12 @@ class OrderApiIntegrationTest {
         }
         assertThat(db.queryForObject("SELECT COUNT(*) FROM replenishment_order WHERE id = ?",
                 Integer.class, draft)).isEqualTo(1);
+        JsonNode orders = http.getForObject("/api/replenishments", JsonNode.class);
+        assertThat(orders).anySatisfy(order -> {
+            assertThat(order.path("id").asText()).isEqualTo(draft);
+            assertThat(order.path("skuName").asText()).isEqualTo("草莓 250 克");
+            assertThat(order.path("status").asText()).isEqualTo("CONFIRMED");
+        });
     }
 
     @Test
