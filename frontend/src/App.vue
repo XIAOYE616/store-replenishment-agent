@@ -4,7 +4,7 @@ import {
   ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronRight, CircleAlert, ClipboardList,
   LayoutGrid, Package, PackagePlus, RefreshCw, Search, Sparkles, Store, TriangleAlert, X,
 } from '@lucide/vue'
-import { ApiError, errorMessage, post, request, shortDate, type Order, type OrderSummary, type Sku, type Suggestion } from './api'
+import { ApiError, errorMessage, post, request, shortDate, type Order, type OrderSummary, type Sku, type Suggestion, type WarehouseStatus } from './api'
 import AssistantPanel from './components/AssistantPanel.vue'
 import EvidencePanel from './components/EvidencePanel.vue'
 import SkuIcon from './components/SkuIcon.vue'
@@ -40,6 +40,14 @@ const confirmedBy = ref('')
 const notice = ref('')
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let dialogVersion = 0
+const warehouse = ref<WarehouseStatus['status'] | 'UNAVAILABLE'>('PENDING')
+const warehouseLabels: Record<typeof warehouse.value, string> = {
+  NOT_REQUESTED: '这张单据未发起仓库派发',
+  PENDING: '等待仓库处理',
+  READY: '仓库待办已生成',
+  UNAVAILABLE: '仓库状态暂不可用',
+}
+let warehouseTimer: ReturnType<typeof setTimeout> | undefined
 
 const activeRow = computed(() => stockRows.value.find(row => row.sku.id === activeSku.value))
 const activeSuggestion = computed(() => activeRow.value?.suggestion)
@@ -142,6 +150,8 @@ function showNotice(message: string) {
 
 function openOrder(load: () => Promise<Order>) {
   dialogVersion++
+  clearTimeout(warehouseTimer)
+  warehouse.value = 'PENDING'
   draft.value = null
   orderError.value = ''
   replacement.value = null
@@ -160,6 +170,7 @@ async function fetchOrder(load: () => Promise<Order>) {
     draft.value = result
     quantity.value = draft.value.confirmedQuantity ?? Math.max(1, draft.value.suggestion.suggestedQuantity ?? 1)
     confirmedBy.value = draft.value.confirmedBy ?? confirmedBy.value
+    if (result.status === 'CONFIRMED') void checkWarehouse(result.id, version)
   } catch (error) {
     if (version === dialogVersion) orderError.value = errorMessage(error)
   } finally {
@@ -186,6 +197,7 @@ async function confirmDraft() {
     const result = await post<Order>('/replenishments/' + draft.value.id + '/confirm', { quantity: quantity.value, confirmedBy: confirmedBy.value.trim() })
     if (version !== dialogVersion) return
     draft.value = result
+    void checkWarehouse(result.id, version)
     showNotice('补货单已确认')
     if (view.value === 'orders') void loadOrders()
   } catch (error) {
@@ -208,10 +220,24 @@ function replaceDraft() {
 
 function closeOrder() {
   dialogVersion++
+  clearTimeout(warehouseTimer)
   orderDialog.value?.close()
   if (view.value === 'orders') void loadOrders()
 }
 
+async function checkWarehouse(id: string, version: number, remaining = 12) {
+  try {
+    const result = await request<WarehouseStatus>('/replenishments/' + id + '/warehouse-task')
+    if (version !== dialogVersion) return
+    warehouse.value = result.status
+  } catch {
+    if (version !== dialogVersion) return
+    warehouse.value = 'UNAVAILABLE'
+  }
+  if ((warehouse.value === 'PENDING' || warehouse.value === 'UNAVAILABLE') && remaining > 0) {
+    warehouseTimer = setTimeout(() => { void checkWarehouse(id, version, remaining - 1) }, 1500)
+  }
+}
 </script>
 
 <template>
@@ -352,6 +378,11 @@ function closeOrder() {
         <div v-else-if="draft?.status === 'CONFIRMED'" class="confirmed-order">
           <p class="order-reference">单号 <code>{{ draft.id }}</code></p>
           <dl><div><dt>补货数量</dt><dd>{{ draft.confirmedQuantity }} 件</dd></div><div><dt>确认人</dt><dd>{{ draft.confirmedBy }}</dd></div></dl>
+          <p class="warehouse-status" aria-live="polite">
+            <span :class="['status-pill', warehouse === 'READY' ? 'good' : 'neutral']"><i></i>
+              {{ warehouseLabels[warehouse] }}
+            </span>
+          </p>
           <button class="button primary" type="button" @click="closeOrder">完成 <Check :size="16" /></button>
         </div>
       </div>

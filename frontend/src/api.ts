@@ -47,6 +47,10 @@ export interface AssistantReply {
   suggestion: Suggestion | null
 }
 
+export interface WarehouseStatus {
+  status: 'NOT_REQUESTED' | 'PENDING' | 'READY'
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string, readonly currentSuggestion?: Suggestion) {
     super(message)

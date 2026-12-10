@@ -20,4 +20,10 @@ final class OrderRecords {
 
     record Summary(String id, long skuId, String skuName, Status status, Long confirmedQuantity,
                    String confirmedBy, LocalDateTime createdAt) { }
+
+    enum DispatchStatus {
+        NOT_REQUESTED, PENDING, READY
+    }
+
+    record WarehouseStatus(DispatchStatus status, DispatchMapper.Task task) { }
 }

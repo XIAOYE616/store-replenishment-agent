@@ -1,6 +1,8 @@
 app:
   stock:
     cache-enabled: true
+  orders:
+    messaging-enabled: true
 
 spring:
   data:
@@ -11,3 +13,23 @@ spring:
       password: ${REDIS_PASSWORD:}
       connect-timeout: 500ms
       timeout: 500ms
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:storeops}
+    password: ${RABBITMQ_PASSWORD:storeops-local}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 10
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 4
+          initial-interval: 500ms
+          multiplier: 2

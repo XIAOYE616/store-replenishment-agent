@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static com.storeops.replenishment.order.OrderRecords.View;
 import static com.storeops.replenishment.order.OrderRecords.Summary;
+import static com.storeops.replenishment.order.OrderRecords.WarehouseStatus;
 
 @RestController
 @RequestMapping("/api/replenishments")
@@ -46,6 +47,11 @@ class OrderController {
     @GetMapping("/{id}")
     View find(@PathVariable UUID id) {
         return orders.find(id);
+    }
+
+    @GetMapping("/{id}/warehouse-task")
+    WarehouseStatus warehouseTask(@PathVariable UUID id) {
+        return orders.warehouseTask(id);
     }
 
     @PostMapping("/{id}/confirm")

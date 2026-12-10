@@ -25,6 +25,23 @@ services:
       timeout: 3s
       retries: 30
 
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    hostname: replenishment-rabbitmq
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-storeops}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-storeops-local}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    volumes:
+      - replenishment-rabbitmq:/var/lib/rabbitmq
 
 volumes:
   replenishment-db:
+  replenishment-rabbitmq:

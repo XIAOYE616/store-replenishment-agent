@@ -25,12 +25,14 @@ import static com.storeops.replenishment.order.OrderRecords.*;
 class OrderService {
 
     private final OrderMapper mapper;
+    private final DispatchMapper dispatch;
     private final StockService stock;
     private final ObjectMapper json;
     private final Clock clock;
 
-    OrderService(OrderMapper mapper, StockService stock, ObjectMapper json, Clock clock) {
+    OrderService(OrderMapper mapper, DispatchMapper dispatch, StockService stock, ObjectMapper json, Clock clock) {
         this.mapper = mapper;
+        this.dispatch = dispatch;
         this.stock = stock;
         this.json = json;
         this.clock = clock;
@@ -75,7 +77,19 @@ class OrderService {
         }
 
         mapper.confirm(row.id(), quantity, confirmedBy.strip(), LocalDateTime.now(clock));
+        dispatch.stage(row.id(), row.skuId(), quantity);
         return view(mapper.find(row.id()));
+    }
+
+    @Transactional(readOnly = true)
+    public WarehouseStatus warehouseTask(UUID id) {
+        Row row = requireOrder(mapper.find(id.toString()));
+        var task = dispatch.task(row.id());
+        if (task != null) {
+            return new WarehouseStatus(DispatchStatus.READY, task);
+        }
+        var status = dispatch.wasStaged(row.id()) ? DispatchStatus.PENDING : DispatchStatus.NOT_REQUESTED;
+        return new WarehouseStatus(status, null);
     }
 
     private Row requireOrder(Row row) {

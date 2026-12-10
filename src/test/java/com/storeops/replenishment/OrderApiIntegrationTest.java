@@ -64,6 +64,10 @@ class OrderApiIntegrationTest {
         }
         assertThat(db.queryForObject("SELECT COUNT(*) FROM replenishment_order WHERE id = ?",
                 Integer.class, draft)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM replenishment_outbox WHERE order_id = ?",
+                Integer.class, draft)).isEqualTo(1);
+        assertThat(http.getForObject("/api/replenishments/" + draft + "/warehouse-task", JsonNode.class)
+                .path("status").asText()).isEqualTo("PENDING");
         JsonNode orders = http.getForObject("/api/replenishments", JsonNode.class);
         assertThat(orders).anySatisfy(order -> {
             assertThat(order.path("id").asText()).isEqualTo(draft);
