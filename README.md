@@ -21,6 +21,20 @@ mvn spring-boot:run
 
 服务默认监听 `127.0.0.1:8086`。本地演示使用请求里的 `confirmedBy` 标记操作人。
 
+## 打开补货工作台
+
+后端启动后，另开一个终端进入 `frontend`。前端使用 Vue 3 和 TypeScript，需要 Node.js 20.19+（20 系列）或 22.12+。
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+打开 http://127.0.0.1:5173/，从「库存总览」选择商品、查看建议并创建草稿。「补货单」会显示最近的草稿和已确认记录。「补货助手」遵循后端的 Agent 配置。开发代理默认转发到 `127.0.0.1:8086`，可用 `STORE_API_TARGET` 修改。
+
+运行 `npm run build` 生成 `frontend/dist`，使用 `npm run preview` 在 http://127.0.0.1:4173/ 预览构建。
+
 ## 演示补货
 
 ```powershell
