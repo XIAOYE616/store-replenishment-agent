@@ -2,11 +2,46 @@
 
 面向单店单仓的补货服务。根据近期销量、可售库存和在途货计算补货建议，支持查询缺货风险、生成草稿、调整数量和确认要货。店长也可以通过 Agent 查询依据和原因。
 
-Java 21 · Spring Boot 3.5 · Spring MVC · MyBatis · MySQL 8 · Flyway · Spring AI 1.1
+Vue 3 · Java 21 · Spring Boot 3.5 · Spring MVC · MyBatis · MySQL 8 · Redis · RabbitMQ · Spring Cloud Gateway · Spring AI 1.1
 
 [项目计划书](docs/项目计划书.md)
 
-## 本地启动
+## 启动完整工作台
+
+先启动基础设施并构建后端。在 PowerShell 7 的项目根目录运行以下命令。
+
+```powershell
+$env:MYSQL_PASSWORD = Read-Host -MaskInput '本地数据库密码'
+docker compose up -d --wait mysql redis rabbitmq
+mvn package
+mvn -f gateway/pom.xml package
+```
+
+在三个进程中分别启动库存服务、补货单服务、网关。例子让两个业务进程继承同一个 MySQL 配置，已有库由 Flyway 原地迁移。
+
+```powershell
+# 库存进程，默认 8087
+java -jar target/store-replenishment-agent-0.1.0.jar --spring.profiles.active=stock,demo,infra
+
+# 单据进程，默认 8089
+java -jar target/store-replenishment-agent-0.1.0.jar --spring.profiles.active=order,infra
+
+# 网关进程，默认 8086
+java -jar gateway/target/replenishment-gateway-0.1.0.jar
+```
+
+每条 `java` 命令使用单独终端。两个业务终端都要设置启动数据库时使用的 `MYSQL_PASSWORD`。如果使用已有 MySQL，还可以设置 `MYSQL_URL` 和 `MYSQL_USER`。Redis 默认端口为 6379，RabbitMQ 默认端口为 5672，管理页用 15672。Docker 配置的本地 RabbitMQ 默认账号为 `storeops`，密码为 `storeops-local`，可以用 `RABBITMQ_USER` 和 `RABBITMQ_PASSWORD` 覆写。
+
+最后按「打开补货工作台」启动 Vue，前端通过 8086 上的 Gateway 请求原有 API。库存进程负责商品、补货建议和可选的 Agent，单据进程通过内部 HTTP 接口复核库存，并负责保存单据和仓库待办。同一 MySQL 实例中的库存与单据表通过各自的服务访问。可以通过 `STOCK_SERVICE_URL`、`ORDER_SERVICE_URL` 修改网关转发地址。单据进程也使用 `STOCK_SERVICE_URL` 访问库存。
+
+## Redis 与 RabbitMQ
+
+- 展示用的补货建议按日期、SKU 和计划天数缓存 30 秒，Redis 不可用时直接查询 MySQL。生成草稿和确认补货时，单据服务走库存服务的实时接口。
+- 确认单据和写入 `replenishment_outbox` 处于同一个 MySQL 事务。后台发送到 RabbitMQ，收到发布确认且消息成功路由后才标记已发送。仓库消费者按单号幂等写入 `warehouse_task`，持续失败的消息进入 `store.replenishment.warehouse.failed`。
+- 页面确认后会显示仓库处理状态。也可直接请求 `GET /api/replenishments/{id}/warehouse-task` 查看异步处理结果。
+- 如果在同一套基础设施上并行启动多套项目，每套应用使用独立的 `REDIS_DATABASE` 和 `RABBITMQ_VHOST`。RabbitMQ 的虚拟主机需要提前创建并赋权。
+
+## 单进程开发模式
 
 需要 JDK 21、Maven 和 MySQL 8.4。使用 Docker 启动项目的独立数据库，然后启动后端。以下命令使用 PowerShell 7。
 
@@ -56,7 +91,7 @@ Invoke-RestMethod "$api/replenishments/$($order.id)"
 
 ## 启用 Agent
 
-在启动后端的终端中设置环境变量，再启动服务。用百炼工作空间的 OpenAI 兼容地址填 `AGENT_BASE_URL`，保留末尾的 `/v1`。模型默认 `qwen-plus`，可以用 `AGENT_MODEL` 选择账户下支持工具调用的模型。
+在启动库存服务的终端中设置环境变量，然后用 `stock,demo,infra,agent` 启动库存进程。单进程开发用 `demo,agent`。用百炼工作空间的 OpenAI 兼容地址填 `AGENT_BASE_URL`，保留末尾的 `/v1`。模型默认 `qwen-plus`，可以用 `AGENT_MODEL` 选择账户下支持工具调用的模型。
 
 ```powershell
 $env:DASHSCOPE_API_KEY = Read-Host -MaskInput '百炼 API Key'
